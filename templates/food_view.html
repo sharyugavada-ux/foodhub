@@ -1,0 +1,53 @@
+{% extends "index.html" %}
+{% block title %}Food Items{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Food Items</h2>
+    {% if session.role == 'admin' %}<a class="btn btn-danger" href="{{ url_for('food_add') }}">+ Add Food</a>{% endif %}
+</div>
+<form class="row g-2 mb-3">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ request.args.get('q','') }}"
+            placeholder="Search food"></div>
+    <div class="col-md-2"><select class="form-select" name="category">
+            <option value="">All categories</option>
+            {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if
+                request.args.get('category')==c.id|string }}>{{ c.name }}</option>{% endfor %}
+        </select></div>
+    <div class="col-md-2"><select class="form-select" name="available">
+            {% for v, t in [('','Any availability'),('1','Available'),('0','Unavailable')] %}<option value="{{ v }}"
+                {{ 'selected' if request.args.get('available','')==v }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><select class="form-select" name="sort">
+            {% for v, t in [('','Name'),('price_low','Price: low to high'),('price_high','Price: high to low')] %}
+            <option value="{{ v }}" {{ 'selected' if request.args.get('sort','')==v }}>{{ t }}</option>{% endfor
+            %}</select></div>
+    <div class="col-md-3"><button class="btn btn-dark">Filter</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('food_view') }}">Reset</a>
+    </div>
+</form>
+<div class="row g-4 mb-3">
+    {% for f in rows %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card lift h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <span class="badge bg-warning text-dark">{{ f.category }}</span>
+                    <span class="badge bg-{{ 'success' if f.available else 'secondary' }}">{{ 'Available' if f.available
+                        else 'Unavailable' }}</span>
+                </div>
+                <h5 class="mt-3">{{ f.name }}</h5>
+                <p class="text-muted">{{ f.description }}</p>
+                <h5 class="text-danger">₹{{ '%.2f'|format(f.price) }}</h5>
+                {% if session.role == 'admin' %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('food_edit', row_id=f.id) }}">Edit</a>
+                <form class="d-inline" method="post" action="{{ url_for('food_delete', row_id=f.id) }}"
+                    data-confirm="Delete this item?">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}<p class="text-center">No food items found.</p>{% endfor %}
+</div>
+{% endblock %}

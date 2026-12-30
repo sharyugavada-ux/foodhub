@@ -1,0 +1,75 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if row_id else 'New' }} Order{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width:750px">
+    <div class="card-body p-4">
+        <h3>{{ 'Edit Order #' ~ row_id if row_id else 'New Order' }}</h3>
+        <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <label class="form-label">Customer</label>
+            <select class="form-select mb-3" name="customer_id" required>
+                <option value="">Select</option>
+                {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if item.customer_id|string==c.id|string
+                    }}>{{ c.name }}</option>{% endfor %}
+            </select>
+            <label class="form-label">Items</label>
+            <div id="lines"></div>
+            <button type="button" id="addLine" class="btn btn-sm btn-outline-success mb-3">+ Add item</button>
+            <div class="row">
+                <div class="col-md-6"><label class="form-label">Status</label>
+                    <select class="form-select mb-3" name="status">
+                        {% for s in statuses %}<option {{ 'selected' if item.status==s }}>{{ s }}</option>{% endfor
+                        %}</select>
+                </div>
+                <div class="col-md-6"><label class="form-label">Payment</label>
+                    <select class="form-select mb-3" name="payment">
+                        {% for p in payments %}<option {{ 'selected' if item.payment==p }}>{{ p }}</option>{% endfor
+                        %}</select>
+                </div>
+            </div>
+            <h4>Total: <span class="text-danger" id="total">₹0.00</span></h4>
+            <button class="btn btn-danger">Save Order</button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('order_view') }}">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    const foods = {{ foods| tojson }};
+    const saved = {{ lines| tojson }};
+    const box = document.getElementById('lines');
+
+    function updateTotal() {
+        let sum = 0;
+        box.querySelectorAll('.line').forEach(row => {
+            const food = foods.find(f => f.id == row.querySelector('select').value);
+            if (food) sum += food.price * (+row.querySelector('input').value || 0);
+        });
+        document.getElementById('total').textContent = '₹' + sum.toFixed(2);
+    }
+
+    function addLine(line = { food_id: '', quantity: 1 }) {
+        const row = document.createElement('div');
+        row.className = 'line row g-2 mb-2 fade-up';
+        row.innerHTML = `
+    <div class="col-7"><select class="form-select" name="food_id" required></select></div>
+    <div class="col-3"><input class="form-control" type="number" name="quantity" min="1" max="50" required></div>
+    <div class="col-2"><button type="button" class="btn btn-outline-danger w-100">✕</button></div>`;
+        const select = row.querySelector('select');
+        select.add(new Option('Select food', ''));
+        foods.forEach(f => select.add(new Option(`${f.name} (₹${f.price})`, f.id)));
+        select.value = line.food_id;
+        row.querySelector('input').value = line.quantity;
+        row.querySelector('button').onclick = () => {
+            if (box.children.length > 1) { row.remove(); updateTotal(); }
+        };
+        row.addEventListener('input', updateTotal);
+        box.appendChild(row);
+        updateTotal();
+    }
+
+    document.getElementById('addLine').onclick = () => addLine();
+    saved.length ? saved.forEach(addLine) : addLine();
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "index.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Categories</h2>
+    {% if session.role == 'admin' %}<a class="btn btn-danger" href="{{ url_for('category_add') }}">+ Add Category</a>{%
+    endif %}
+</div>
+<form class="row g-2 mb-3">
+    <div class="col-md-6"><input class="form-control" name="q" value="{{ request.args.get('q','') }}"
+            placeholder="Search name or description"></div>
+    <div class="col-md-3"><select class="form-select" name="status">
+            <option value="">All statuses</option>
+            {% for s in ['Active','Inactive'] %}<option {{ 'selected' if request.args.get('status')==s }}>{{ s }}
+            </option>{% endfor %}
+        </select></div>
+    <div class="col-md-3"><button class="btn btn-dark">Filter</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('category_view') }}">Reset</a>
+    </div>
+</form>
+<div class="card table-responsive mb-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Items</th>
+                <th>Status</th>
+                {% if session.role == 'admin' %}<th>Actions</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td>{{ r.name }}</td>
+                <td>{{ r.description }}</td>
+                <td>{{ r['items'] }}</td>
+                <td><span class="badge bg-{{ 'success' if r.status == 'Active' else 'secondary' }}">{{ r.status
+                        }}</span></td>
+                {% if session.role == 'admin' %}
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary"
+                        href="{{ url_for('category_edit', row_id=r.id) }}">Edit</a>
+                    <form class="d-inline" method="post" action="{{ url_for('category_delete', row_id=r.id) }}"
+                        data-confirm="Delete this category?">
+                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% else %}<tr>
+                <td colspan="5" class="text-center">No categories found.</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

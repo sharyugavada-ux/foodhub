@@ -1,0 +1,78 @@
+{% extends "index.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="row align-items-center g-4 mb-5">
+    <div class="col-lg-6">
+        <h1 class="display-4 fw-bold">Delicious food, <span class="text-danger">managed smartly.</span></h1>
+        <p class="lead">Manage menu items, categories, customers and orders in one place.</p>
+        <a class="btn btn-danger btn-lg" href="{{ url_for('dashboard' if session.role else 'login') }}">Get Started</a>
+    </div>
+    <div class="col-lg-6">
+        <div id="burger" style="height:360px"></div>
+    </div>
+</div>
+<h3 class="mb-3">Featured Dishes</h3>
+<div class="row g-4">
+    {% for f in featured %}
+    <div class="col-md-4">
+        <div class="card lift h-100">
+            <div class="card-body">
+                <span class="badge bg-warning text-dark">{{ f.category }}</span>
+                <h5 class="mt-2">{{ f.name }}</h5>
+                <p class="text-muted">{{ f.description }}</p>
+                <strong class="text-danger">₹{{ '%.2f'|format(f.price) }}</strong>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        if (!window.THREE) return;
+        try {
+            const box = document.getElementById('burger');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, box.clientWidth / 360, .1, 100);
+            camera.position.set(0, 2.5, 8);
+            camera.lookAt(0, 0, 0);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(box.clientWidth, 360);
+            box.appendChild(renderer.domElement);
+            scene.add(new THREE.AmbientLight(0xffffff, .6));
+            const light = new THREE.DirectionalLight(0xffffff, .8);
+            light.position.set(3, 5, 4);
+            scene.add(light);
+
+            const burger = new THREE.Group();
+            const add = (geo, color, y) => {
+                const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color }));
+                m.position.y = y;
+                burger.add(m);
+            };
+            const disc = (r, h) => new THREE.CylinderGeometry(r, r, h, 48);
+            add(disc(2, .5), 0xd9913f, -1);                                   // bottom bun
+            add(disc(2.1, .45), 0x6b3418, -.5);                               // patty
+            add(new THREE.BoxGeometry(3.2, .12, 3.2), 0xfacc15, -.2);         // cheese
+            add(disc(2.2, .15), 0x4ade80, 0);                                 // lettuce
+            add(disc(1.9, .2), 0xdc2626, .2);                                 // tomato
+            add(new THREE.SphereGeometry(2.05, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), 0xe09a45, .35);
+            burger.scale.setScalar(.9);
+            scene.add(burger);
+
+            (function animate(t = 0) {
+                burger.rotation.y += .01;
+                burger.position.y = Math.sin(t / 600) * .15;
+                renderer.render(scene, camera);
+                if (!still) requestAnimationFrame(animate);
+            })();
+            addEventListener('resize', () => {
+                camera.aspect = box.clientWidth / 360;
+                camera.updateProjectionMatrix();
+                renderer.setSize(box.clientWidth, 360);
+            });
+        } catch (e) { console.warn('3D model unavailable', e); }
+    })();
+</script>
+{% endblock %}

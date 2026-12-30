@@ -1,0 +1,56 @@
+{% extends "index.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Customers</h2>
+    <a class="btn btn-danger" href="{{ url_for('customer_add') }}">+ Add Customer</a>
+</div>
+<form class="row g-2 mb-3">
+    <div class="col-md-6"><input class="form-control" name="q" value="{{ request.args.get('q','') }}"
+            placeholder="Search name, email or phone"></div>
+    <div class="col-md-3"><select class="form-select" name="city">
+            <option value="">All cities</option>
+            {% for c in cities %}<option {{ 'selected' if request.args.get('city')==c.city }}>{{ c.city }}</option>{%
+            endfor %}
+        </select></div>
+    <div class="col-md-3"><button class="btn btn-dark">Filter</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('customer_view') }}">Reset</a>
+    </div>
+</form>
+<div class="card table-responsive mb-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th>City</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td>{{ r.name }}</td>
+                <td>{{ r.email }}</td>
+                <td>{{ r.phone }}</td>
+                <td>{{ r.address }}</td>
+                <td>{{ r.city }}</td>
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary"
+                        href="{{ url_for('customer_edit', row_id=r.id) }}">Edit</a>
+                    <form class="d-inline" method="post" action="{{ url_for('customer_delete', row_id=r.id) }}"
+                        data-confirm="Delete this customer?">
+                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}<tr>
+                <td colspan="6" class="text-center">No customers found.</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

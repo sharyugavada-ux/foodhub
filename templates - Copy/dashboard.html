@@ -1,0 +1,86 @@
+{% extends "index.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-3">📊 Analytics Dashboard</h2>
+<div class="row g-3 mb-4">
+    {% for label, value in stats.items() %}
+    <div class="col-6 col-lg">
+        <div class="card lift text-center p-3">
+            <h2 class="text-danger count" data-value="{{ value }}">{{ value }}</h2>
+            <span class="text-muted">{{ label }}</span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<div class="row g-4">
+    {% for id, title, width in [('revenue','Revenue, last 7 days (₹)',8), ('status','Orders by status',4),
+    ('top','Top 5 dishes (quantity sold)',8), ('category','Items per category',4)] %}
+    <div class="col-lg-{{ width }}">
+        <div class="card p-3">
+            <h5>{{ title }}</h5>
+            <div style="height:280px;position:relative"><canvas id="{{ id }}"></canvas></div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<div class="card mt-4 p-3">
+    <h5>Recent orders</h5>
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in recent %}
+                <tr>
+                    <td>{{ o.id }}</td>
+                    <td>{{ o.customer }}</td>
+                    <td>₹{{ '%.2f'|format(o.total) }}</td>
+                    <td><span class="badge bg-{{ COLORS[o.status] }}">{{ o.status }}</span></td>
+                    <td>{{ o.created_at }}</td>
+                </tr>
+                {% else %}<tr>
+                    <td colspan="5" class="text-center">No orders yet.</td>
+                </tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const data = {{ charts| tojson }};
+    const palette = ['#f97316', '#e11d48', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6', '#14b8a6'];
+    const draw = (id, type, colors, extra = {}) => new Chart(document.getElementById(id), {
+        type,
+        data: {
+            labels: data[id].labels, datasets: [{
+                data: data[id].values, backgroundColor: colors,
+                borderColor: type === 'line' ? '#e11d48' : '#fff', fill: true, tension: .35
+            }]
+        },
+        options: { maintainAspectRatio: false, animation: { duration: 1400 }, ...extra }
+    });
+    const noLegend = { plugins: { legend: { display: false } } };
+    draw('revenue', 'line', 'rgba(225,29,72,.15)', noLegend);
+    draw('status', 'doughnut', palette);
+    draw('top', 'bar', palette, noLegend);
+    draw('category', 'pie', palette);
+
+    document.querySelectorAll('.count').forEach(el => {
+        const end = +el.dataset.value, start = performance.now();
+        (function tick(now) {
+            const p = Math.max(0, Math.min((now - start) / 1000, 1));
+            el.textContent = Math.round(end * p).toLocaleString('en-IN');
+            if (p < 1) requestAnimationFrame(tick);
+        })(start);
+    });
+</script>
+{% endblock %}

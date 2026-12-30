@@ -1,0 +1,19 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if row_id else 'Add' }} Customer{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width:600px">
+    <div class="card-body p-4">
+        <h3>{{ 'Edit' if row_id else 'Add' }} Customer</h3>
+        <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            {% for name, label, type in [('name','Name','text'), ('email','Email','email'),
+            ('phone','Phone','tel'), ('address','Address','text'), ('city','City','text')] %}
+            <label class="form-label">{{ label }}</label>
+            <input class="form-control mb-3" type="{{ type }}" name="{{ name }}" value="{{ item[name] }}" required>
+            {% endfor %}
+            <button class="btn btn-danger">Save</button>
+            <a class="btn btn-outline-secondary" href="{{ url_for('customer_view') }}">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

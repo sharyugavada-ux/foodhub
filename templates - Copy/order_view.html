@@ -1,0 +1,61 @@
+{% extends "index.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Orders</h2>
+    <a class="btn btn-danger" href="{{ url_for('order_add') }}">+ New Order</a>
+</div>
+<form class="row g-2 mb-3">
+    <div class="col-md-4"><input class="form-control" name="q" value="{{ request.args.get('q','') }}"
+            placeholder="Customer name or order number"></div>
+    <div class="col-md-3"><select class="form-select" name="status">
+            <option value="">All statuses</option>
+            {% for s in statuses %}<option {{ 'selected' if request.args.get('status')==s }}>{{ s }}</option>{% endfor
+            %}
+        </select></div>
+    <div class="col-md-2"><input class="form-control" type="date" name="date" value="{{ request.args.get('date','') }}">
+    </div>
+    <div class="col-md-3"><button class="btn btn-dark">Filter</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('order_view') }}">Reset</a>
+    </div>
+</form>
+<div class="card table-responsive mb-3">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td>{{ r.id }}</td>
+                <td>{{ r.customer }}</td>
+                <td>{{ r['items'] }}</td>
+                <td>₹{{ '%.2f'|format(r.total) }}</td>
+                <td>{{ r.payment }}</td>
+                <td><span class="badge bg-{{ COLORS[r.status] }}">{{ r.status }}</span></td>
+                <td>{{ r.created_at }}</td>
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('order_edit', row_id=r.id) }}">Edit</a>
+                    <form class="d-inline" method="post" action="{{ url_for('order_delete', row_id=r.id) }}"
+                        data-confirm="Delete this order?">
+                        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}<tr>
+                <td colspan="8" class="text-center">No orders found.</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
